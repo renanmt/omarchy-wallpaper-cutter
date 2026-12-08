@@ -11,8 +11,16 @@ ShellRoot {
     function finish(url) {
         if (finished) return;
         finished = true;
-        console.log("WALLPAPER_CUTTER_PICKER_RESULT " + JSON.stringify({url: url.toString()}));
+        // Some Qt 6.12 portal selections arrive as a plain path; the parent expects a file URL.
+        var value = url.toString();
+        if (value.charAt(0) === "/") value = "file://" + encodeURI(value);
+        console.log("WALLPAPER_CUTTER_PICKER_RESULT " + JSON.stringify({url: value}));
         Qt.quit();
+    }
+    function openDialog() {
+        if (mode === "image") imageDialog.open();
+        else if (mode === "export") exportDialog.open();
+        else if (mode === "import") importDialog.open();
     }
     FileDialog {
         id: imageDialog
@@ -42,10 +50,13 @@ ShellRoot {
         onAccepted: root.finish(selectedFile)
         onRejected: root.finish("")
     }
-    Component.onCompleted: {
-        if (mode === "image") imageDialog.open();
-        else if (mode === "export") exportDialog.open();
-        else if (mode === "import") importDialog.open();
-        else Qt.quit();
+    // qtengine resolves the portal asynchronously; wait before opening the native dialog.
+    Timer {
+        interval: 250
+        running: true
+        onTriggered: {
+            if (root.mode === "image" || root.mode === "export" || root.mode === "import") root.openDialog();
+            else Qt.quit();
+        }
     }
 }
