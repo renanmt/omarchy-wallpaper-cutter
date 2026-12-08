@@ -199,7 +199,9 @@ checks the named-export/import round trip. Checks use temporary user directories
 Image selection, import, and named export use system file dialogs to follow the
 desktop theme and interaction conventions. The picker runs in a separate,
 short-lived Quickshell process so a native-dialog failure cannot terminate
-the desktop shell. Closing the editor also stops its picker.
+the desktop shell. Closing the editor also stops its picker. On Omarchy 4.6 the
+portal is resolved asynchronously, so the picker waits briefly before opening
+the dialog.
 
 ## Development
 

@@ -7,6 +7,10 @@ import subprocess
 import sys
 import tempfile
 
+def replace(text, old, new):
+    assert old in text, f'test patch target missing: {old!r}'
+    return text.replace(old, new)
+
 source = Path(__file__).resolve().parents[1]
 image = source / 'docs/demo-wallpaper.png'
 if not image.exists():
@@ -19,15 +23,15 @@ with tempfile.TemporaryDirectory(prefix='cutter-picker-') as workspace:
             for path in source.glob(pattern):
                 shutil.copy2(path, directory / path.name)
         panel = directory / 'Panel.qml'
-        panel.write_text(panel.read_text().replace('onStreamFinished: picker.readReply(text)', 'onStreamFinished: { console.log("CHILD_LOG", text); picker.readReply(text); }'))
-        panel.write_text(panel.read_text().replace('picker.environment = {', 'picker.environment = {XDG_CONFIG_HOME: ' + json.dumps(os.environ.get('XDG_CONFIG_HOME') or str(Path.home()/'.config')) + ', '))
+        panel.write_text(replace(panel.read_text(), 'onStreamFinished: picker.readReply(text)', 'onStreamFinished: { console.log("CHILD_LOG", text); picker.readReply(text); }'))
+        panel.write_text(replace(panel.read_text(), 'picker.environment = {', 'picker.environment = {XDG_CONFIG_HOME: ' + json.dumps(os.environ.get('XDG_CONFIG_HOME') or str(Path.home()/'.config')) + ', '))
         picker = directory / 'Picker.qml'
         qml = picker.read_text()
-        qml = qml.replace('imageDialog.open();', ' { imageDialog.selectedFile = ' + json.dumps(image.as_uri()) + '; imageDialog.open(); }')
+        qml = replace(qml, 'imageDialog.open();', ' { imageDialog.selectedFile = ' + json.dumps(image.as_uri()) + '; imageDialog.open(); }')
         action = {'accept': 'imageDialog.accept()', 'cancel': 'imageDialog.reject()',
                   'failure': 'Qt.quit()', 'close': 'imageDialog.reject()', 'export': 'exportDialog.accept()'}[case]
         qml = qml.rstrip()[:-1] + '\nTimer { interval: 1500; running: true; onTriggered: ' + action + ' }\n}\n'
-        qml = qml.replace('exportDialog.open();', ' { exportDialog.currentFolder = ' + json.dumps(directory.as_uri()) + '; exportDialog.selectedFile = ' + json.dumps((directory/'test cut').as_uri()) + '; exportDialog.open(); }')
+        qml = replace(qml, 'exportDialog.open();', ' { exportDialog.currentFolder = ' + json.dumps(directory.as_uri()) + '; exportDialog.selectedFile = ' + json.dumps((directory/'test cut').as_uri()) + '; exportDialog.open(); }')
         picker.write_text(qml)
         expected = {'accept': 'editor.picture !== null && !editor.error',
                     'cancel': 'editor.picture === null && !editor.error',

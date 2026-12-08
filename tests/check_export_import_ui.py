@@ -6,6 +6,10 @@ import shutil
 import subprocess
 import tempfile
 
+def replace(text, old, new):
+    assert old in text, f'test patch target missing: {old!r}'
+    return text.replace(old, new)
+
 source = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix='cutter-roundtrip-') as workspace:
     directory = Path(workspace)
@@ -13,11 +17,11 @@ with tempfile.TemporaryDirectory(prefix='cutter-roundtrip-') as workspace:
         for path in source.glob(pattern): shutil.copy2(path, directory / path.name)
     export = directory / 'My sunset cut'
     panel = directory / 'Panel.qml'
-    panel.write_text(panel.read_text().replace('picker.environment = {', 'picker.environment = {XDG_CONFIG_HOME: ' + json.dumps(os.environ.get('XDG_CONFIG_HOME') or str(Path.home()/'.config')) + ', '))
+    panel.write_text(replace(panel.read_text(), 'picker.environment = {', 'picker.environment = {XDG_CONFIG_HOME: ' + json.dumps(os.environ.get('XDG_CONFIG_HOME') or str(Path.home()/'.config')) + ', '))
     picker = directory / 'Picker.qml'
     text = picker.read_text()
-    text = text.replace('exportDialog.open();', '{ exportDialog.selectedFile = ' + json.dumps(export.as_uri()) + '; exportDialog.open(); }')
-    text = text.replace('importDialog.open();', '{ importDialog.selectedFile = ' + json.dumps((export/'layout.json').as_uri()) + '; importDialog.open(); }')
+    text = replace(text, 'exportDialog.open();', '{ exportDialog.selectedFile = ' + json.dumps(export.as_uri()) + '; exportDialog.open(); }')
+    text = replace(text, 'importDialog.open();', '{ importDialog.selectedFile = ' + json.dumps((export/'layout.json').as_uri()) + '; importDialog.open(); }')
     text = text.rstrip()[:-1] + '\nTimer { interval: 1200; running: true; onTriggered: { if(root.mode === "export") exportDialog.accept(); else importDialog.accept(); } }\n}\n'
     picker.write_text(text)
     harness = '''import QtQuick
